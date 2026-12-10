@@ -52,12 +52,12 @@ let eligible=canAdvance(prior,today);
 panel('Day '+n+' workout','<p>One workout today · '+stages[level].time+' minutes at your current level.</p><p><strong>Today’s exercises</strong><br>'+labels(level).join('<br>')+'</p><p>Continue only if symptoms are settled. Stop for catching, slipping, swelling or increased pain.</p>'+(eligible?'<p>Were both recent workouts comfortable, with pain back to baseline the next morning each time?</p>':''));
 action('Start current level · '+(level+1),()=>begin(level));if(eligible)action('Yes · Try level '+(level+2),()=>begin(level+1));
 }
+function respectMotion(root){if(matchMedia('(prefers-reduced-motion: reduce)').matches)root.querySelectorAll('svg').forEach(svg=>svg.pauseAnimations())}
 function work(d){
 active=true;let moves=routine(d.stage),html=moves.map(m=>m[0]),doses=moves.map(m=>m[2]);
-feed.replaceChildren();let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function motion(){feed.querySelectorAll('svg').forEach(x=>paused?x.pauseAnimations():x.unpauseAnimations());feed.querySelectorAll('.motion').forEach(x=>x.textContent=paused?'Play':'Pause')}
-html.forEach((card,i)=>{let sec=document.createElement('section');sec.innerHTML='<header><span>'+displayDate(today,{month:'short',day:'numeric'})+' · Day '+day()+'<br>Exercise '+(i+1)+'/'+html.length+'</span><button class="motion"></button></header><div class="inner">'+card+'<p class="dose">'+doses[i]+'</p><p>Rest until comfortable between movements.</p></div><button class="primary">'+(i===html.length-1?'Finish &amp; log workout':'Done · Next exercise')+'</button>';sec.querySelector('.motion').onclick=()=>{paused=!paused;motion()};sec.querySelector('.primary').onclick=()=>{if(dayKey()!==today){refresh();return}if(i<html.length-1){markThrough(i+1);feed.children[i+1].scrollIntoView();return}localStorage.setItem(logKey+today,JSON.stringify({stage:d.stage,time:new Date().toISOString()}));localStorage.removeItem(draftKey());home()};feed.append(sec)});
-feed.scrollTop=d.index*feed.clientHeight;motion()}
+feed.replaceChildren();
+html.forEach((card,i)=>{let sec=document.createElement('section');sec.innerHTML='<header><span>'+displayDate(today,{month:'short',day:'numeric'})+' · Day '+day()+'<br>Exercise '+(i+1)+'/'+html.length+'</span></header><div class="inner">'+card+'<p class="dose">'+doses[i]+'</p><p>Rest until comfortable between movements.</p></div><button class="primary">'+(i===html.length-1?'Finish &amp; log workout':'Done · Next exercise')+'</button>';sec.querySelector('.primary').onclick=()=>{if(dayKey()!==today){refresh();return}if(i<html.length-1){markThrough(i+1);feed.children[i+1].scrollIntoView();return}localStorage.setItem(logKey+today,JSON.stringify({stage:d.stage,time:new Date().toISOString()}));localStorage.removeItem(draftKey());home()};feed.append(sec)});
+feed.scrollTop=d.index*feed.clientHeight;respectMotion(feed)}
 feed.onscroll=()=>{if(!active)return;let d=JSON.parse(localStorage.getItem(draftKey())||'null');if(d){let i=Math.round(feed.scrollTop/feed.clientHeight);if(i>=0&&i<feed.children.length&&Math.abs(feed.scrollTop-i*feed.clientHeight)<2){d.index=i;d.finished=Math.max(d.finished||0,i);localStorage.setItem(draftKey(),JSON.stringify(d))}}};
 function refresh(){if(today!==dayKey()){today=dayKey();home()}}
 document.addEventListener('visibilitychange',refresh);setInterval(refresh,30000);window.addEventListener('storage',e=>{if(e.key===startKey||e.key?.startsWith(logKey)){start=localStorage.getItem(startKey);home()}});home()
@@ -84,13 +84,10 @@ document.addEventListener('click',event=>{
  const draft=JSON.parse(localStorage.getItem(prefix+'draft.'+today)||'null');
  const future=target>today, predicted=future?forecast(target):null,level=logged?.stage??predicted?.level??draft?.stage??last?.stage??0,s=stages[level],rest=predicted?.rest??recoveryAfter(last,target);
  heading.textContent='Day '+n+' · '+displayDate(target);
- const body=rest&&!logged?'<h3>Recovery day</h3><p>No strengthening workout planned.</p>':'<h3>'+ (logged?'Logged workout':'Planned workout')+'</h3><p>Level '+(level+1)+' · '+s.time+' min</p><button id="previewMotion">Pause animations</button>'+routine(level).map(([card,,dose])=>card.replace('</article>','<p class="dose">'+dose+'</p></article>')).join('');
+ const body=rest&&!logged?'<h3>Recovery day</h3><p>No strengthening workout planned.</p>':'<h3>'+ (logged?'Logged workout':'Planned workout')+'</h3><p>Level '+(level+1)+' · '+s.time+' min</p>'+routine(level).map(([card,,dose])=>card.replace('</article>','<p class="dose">'+dose+'</p></article>')).join('');
  dialog.querySelector('.planbody').innerHTML=body+(future?'<p>Projected if workouts are completed and each increase feels comfortable. Repeating a level or missing a workout updates this forecast.</p>':'')+'<button id="backCalendar">Back to calendar</button>';
  if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
- const toggle=dialog.querySelector('#previewMotion');
- if(toggle){let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const setMotion=()=>{dialog.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations():svg.unpauseAnimations());toggle.textContent=paused?'Play animations':'Pause animations'};
- toggle.onclick=()=>{paused=!paused;setMotion()};setMotion()}return
+ respectMotion(dialog);return
  }
  if(button.id==='backCalendar'||button.hasAttribute('data-open-plan')){if(dialog.open)dialog.close();document.querySelector('#overview').click();return}
  const date=button.dataset.unlog;
