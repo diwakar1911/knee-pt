@@ -84,9 +84,13 @@ document.addEventListener('click',event=>{
  const draft=JSON.parse(localStorage.getItem(prefix+'draft.'+today)||'null');
  const future=target>today, predicted=future?forecast(target):null,level=logged?.stage??predicted?.level??draft?.stage??last?.stage??0,s=stages[level],rest=predicted?.rest??recoveryAfter(last,target);
  heading.textContent='Day '+n+' · '+displayDate(target);
- const body=rest&&!logged?'<h3>Recovery day</h3><p>No strengthening workout planned.</p>':'<h3>'+ (logged?'Logged workout':'Planned workout')+'</h3><p>Level '+(level+1)+' · '+s.time+' min</p><ol>'+labels(level).map(x=>'<li>'+x+'</li>').join('')+'</ol>';
+ const body=rest&&!logged?'<h3>Recovery day</h3><p>No strengthening workout planned.</p>':'<h3>'+ (logged?'Logged workout':'Planned workout')+'</h3><p>Level '+(level+1)+' · '+s.time+' min</p><button id="previewMotion">Pause animations</button>'+routine(level).map(([card,,dose])=>card.replace('</article>','<p class="dose">'+dose+'</p></article>')).join('');
  dialog.querySelector('.planbody').innerHTML=body+(future?'<p>Projected if workouts are completed and each increase feels comfortable. Repeating a level or missing a workout updates this forecast.</p>':'')+'<button id="backCalendar">Back to calendar</button>';
- if(!dialog.open)dialog.showModal();dialog.scrollTop=0;return
+ if(!dialog.open)dialog.showModal();dialog.scrollTop=0;
+ const toggle=dialog.querySelector('#previewMotion');
+ if(toggle){let paused=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const setMotion=()=>{dialog.querySelectorAll('svg').forEach(svg=>paused?svg.pauseAnimations():svg.unpauseAnimations());toggle.textContent=paused?'Play animations':'Pause animations'};
+ toggle.onclick=()=>{paused=!paused;setMotion()};setMotion()}return
  }
  if(button.id==='backCalendar'){dialog.close();if(active)document.querySelector('#todayBtn').click();const calendarPanel=(active?dialog:feed).querySelector('.grid')?.closest('details');if(calendarPanel){calendarPanel.open=true;calendarPanel.querySelector('button.now')?.focus()}return}
  const date=button.dataset.unlog;
